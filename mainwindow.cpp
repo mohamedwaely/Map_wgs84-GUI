@@ -1,6 +1,8 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "txtfilehandler.h"
+#include "viewcoordinates.h"
+#include <middlehandler.h>
 
 #include <QPushButton>
 #include <QLabel>
@@ -38,20 +40,15 @@ void MainWindow::displayCoorinateLabels()
 {
 
 
-    TxtFileHandler *handler = new TxtFileHandler();
-    handler->readCoordinates();
+    MiddleHandler handler;
 
 
     this->txtE = new QTextEdit(this);
-    txtE->append("\r\n");
     txtE->setGeometry(300,100,500,400);
     txtE->clear();
     txtE->show();
 
-    int v_pos=50;
-    int h_pos=50;
-
-    auto coordinates = handler->getCoordinates();
+    auto coordinates = MiddleHandler::handler->getCoordinates();
 
     QString txt;
 
@@ -63,18 +60,7 @@ void MainWindow::displayCoorinateLabels()
         qInfo().noquote()<<txt;
 
 
-        //QString txt = QString("Lon: %1 - Lat: %2 \r\n").arg(c.first).arg(c.second);
-        // QLabel *label=new QLabel(this);
-
-        // label->setText(txt);
-        // label->setGeometry(h_pos,v_pos,400,10);
-
-        // label->show();
-
-        //v_pos+=25;
-
     }
-    // txtE->show();
 
 
 
@@ -85,11 +71,12 @@ void MainWindow::displayCoorinateLabels()
 
 void MainWindow::drawCoordinates()
 {
-    //this->txtE->hide();
-    this->txtE->deleteLater();
+    if(txtE){
+        this->txtE->deleteLater();
+        txtE=nullptr;
+    }
+    viewingCoordinates = new ViewCoordinates(this);
 
-
-
-
+    viewingCoordinates->show();
 
 }

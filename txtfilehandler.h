@@ -22,11 +22,22 @@ public:
      QList<QPair<QString, QString> > getCoordinates() const;
      void setCoordinates(const QList<QPair<QString, QString> > &newCoordinates);
 
+     void setWgsCoordinates();
+
+     void setWidgetCoordinate();
+     double degreesToRadians(double degree);
+
+     QList<QPair<int, int> > getWidgetCoordinates() const;
+
  signals:
 
 
 private:
+     const double pi = 3.141592653589793;
     QList<QPair<QString,QString>> coordinates;
+    QList<QPair<double,double>> WgsCoordinates;
+    QList<QPair<int,int>> WidgetCoordinates;
+    TxtFileHandler *handler = nullptr;
 };
 
 #endif // TXTFILEHANDLER_H

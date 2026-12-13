@@ -9,11 +9,15 @@ CONFIG += c++17
 SOURCES += \
     main.cpp \
     mainwindow.cpp \
-    txtfilehandler.cpp
+    middlehandler.cpp \
+    txtfilehandler.cpp \
+    viewcoordinates.cpp
 
 HEADERS += \
     mainwindow.h \
-    txtfilehandler.h
+    middlehandler.h \
+    txtfilehandler.h \
+    viewcoordinates.h
 
 FORMS += \
     mainwindow.ui
