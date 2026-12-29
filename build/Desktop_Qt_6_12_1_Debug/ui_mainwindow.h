@@ -13,6 +13,7 @@
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMainWindow>
 #include <QtWidgets/QMenuBar>
+#include <QtWidgets/QPushButton>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QWidget>
 
@@ -22,6 +23,8 @@ class Ui_MainWindow
 {
 public:
     QWidget *centralwidget;
+    QPushButton *btnDisplay;
+    QPushButton *btnDraw;
     QMenuBar *menubar;
     QStatusBar *statusbar;
 
@@ -29,9 +32,15 @@ public:
     {
         if (MainWindow->objectName().isEmpty())
             MainWindow->setObjectName("MainWindow");
-        MainWindow->resize(1169, 631);
+        MainWindow->resize(1300, 645);
         centralwidget = new QWidget(MainWindow);
         centralwidget->setObjectName("centralwidget");
+        btnDisplay = new QPushButton(centralwidget);
+        btnDisplay->setObjectName("btnDisplay");
+        btnDisplay->setGeometry(QRect(170, 20, 94, 31));
+        btnDraw = new QPushButton(centralwidget);
+        btnDraw->setObjectName("btnDraw");
+        btnDraw->setGeometry(QRect(850, 20, 94, 31));
         MainWindow->setCentralWidget(centralwidget);
         menubar = new QMenuBar(MainWindow);
         menubar->setObjectName("menubar");
@@ -48,6 +57,8 @@ public:
     void retranslateUi(QMainWindow *MainWindow)
     {
         MainWindow->setWindowTitle(QCoreApplication::translate("MainWindow", "MainWindow", nullptr));
+        btnDisplay->setText(QCoreApplication::translate("MainWindow", "Display", nullptr));
+        btnDraw->setText(QCoreApplication::translate("MainWindow", "Draw", nullptr));
     } // retranslateUi
 
 };

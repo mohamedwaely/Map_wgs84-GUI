@@ -3,13 +3,13 @@
 
 #include <QMainWindow>
 #include <QPushButton>
-#include <QLabel>
-#include <QListWidget>
-#include <QTextEdit>
-#include <QPainter>
-#include <QPaintEvent>
 
 #include "viewcoordinates.h"
+#include "customtextedit.h"
+#include "middlehandler.h"
+#include "customtextedit.h"
+
+#include <QVBoxLayout>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -34,9 +34,13 @@ public slots:
 
 private:
     Ui::MainWindow *ui;
-    QPushButton *Display;
-    QPushButton *View;
-    QTextEdit *txtE = nullptr;
+    // QPushButton *Display;
+    // QPushButton *View;
     ViewCoordinates *viewingCoordinates = nullptr;
+    TxtFileHandler *handler;
+
+    CustomTextEdit *textEdit = nullptr;
+
+    QVBoxLayout *VLayout=nullptr;
 };
 #endif // MAINWINDOW_H

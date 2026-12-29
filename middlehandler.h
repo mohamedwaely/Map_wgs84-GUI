@@ -4,6 +4,7 @@
 #include <QObject>
 
 #include "txtfilehandler.h"
+
 class MiddleHandler : public QObject
 {
     Q_OBJECT

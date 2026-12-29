@@ -9,7 +9,6 @@ MiddleHandler::MiddleHandler(QObject *parent)
     if (!handler) {
         handler = new TxtFileHandler();
         handler->readCoordinates();
-        handler->setWgsCoordinates();
-        handler->setWidgetCoordinate();
+        handler->getWidgetCoordinates();
     }
 }

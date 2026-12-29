@@ -1,9 +1,17 @@
 #include "txtfilehandler.h"
 #include <QDebug>
 #include <QFile>
-#include <QLabel>
 #include <QtMath>
+#include <QPointF>
+#include <QDir>
+#include <QStandardPaths>
+#include <QSettings>
 
+#include "fileexception.h"
+#include "notfoundexception.h"
+#include "notvalidexception.h"
+#include "emptyexception.h"
+#include "openfileexception.h"
 
 TxtFileHandler::TxtFileHandler(QObject *parent)
     : QObject{parent}
@@ -11,111 +19,128 @@ TxtFileHandler::TxtFileHandler(QObject *parent)
 
 void TxtFileHandler::readCoordinates()
 {
-    const QString fileName="Egypt.txt";
+    try{
 
-    QFile file("Egypt.txt");
-
-    if(!file.exists()){
-        qWarning()<<"File Not Found";
-    }
-    if(!file.open(QIODevice::ReadOnly | QIODevice::Text)){
-        qWarning()<<"Cannot Open file";
-    }
-
-    this->coordinates.clear();
+        const QDir documentsDir(QStandardPaths::standardLocations(QStandardPaths::DocumentsLocation).first());
 
 
-    QTextStream stream(&file);
-
-    while(!stream.atEnd()){
-        QString line = stream.readLine();
-        if(line.trimmed().isEmpty()){
-            continue;
+        const QDir dataDir(documentsDir.filePath("map_config_data"));
+        if(!dataDir.exists()){
+            throw NotFoundException(documentsDir.filePath("map_config_data"));
         }
 
-        auto parts = line.split(',');
+        if(dataDir.isEmpty()){
+            throw EmptyException(documentsDir.filePath("map_config_data"));
+        }
+
+        const QString configPath = dataDir.filePath("config.txt");
+        if(!dataDir.exists()){
+            throw NotFoundException(dataDir.filePath("config.txt"));
+        }
+
+        if(configPath.isEmpty()){
+            throw EmptyException(dataDir.filePath("config.txt"));
+        }
+        const QSettings config(configPath, QSettings::IniFormat);
+
+        const QString dataFile = config.value("dataFile").toString();
+        mapWidth = config.value("mapWidth").toDouble();
+        mapHeight = config.value("mapHeight").toDouble();
+
+        if (dataFile.isEmpty() || mapWidth <= 0 || mapHeight <= 0) {
+            throw NotValidException(dataDir.filePath("config.txt"), dataFile, mapWidth, mapHeight);
+            qWarning() << "Missing or invalid config:" << configPath;
+            return;
+        }
+
+        QFile file(dataDir.filePath(dataFile));
+
+        if(!file.exists()){
+            throw EmptyException(dataDir.filePath(dataFile));
+            qWarning()<<"File Not Found";
+            return;
+        }
+        if(!file.open(QIODevice::ReadOnly | QIODevice::Text)){
+            throw OpenFileException(dataDir.filePath(dataFile));
+            qWarning()<<"Cannot Open file";
+            return;
+        }
 
 
-        QString lon = parts[0].trimmed();
+        this->coordinates.clear();
+        QTextStream stream(&file);
 
+        while(!stream.atEnd()){
+            QString line = stream.readLine();
+            if(line.trimmed().isEmpty()){
+                continue;
+            }
 
-        QString lat = parts[1].trimmed();
+            auto parts = line.split(',');
+            if (parts.size() < 2) {
+                throw NotValidException(dataDir.filePath(dataFile), parts.size(), line);
+                qWarning() << "Invalid line:" << line;
+                continue;
+            }
 
+            if(parts.size()>=2){
+                QString lon = parts[0].trimmed();
+                QString lat = parts[1].trimmed();
 
-        QPair<QString,QString> currentCoordinate;
-        currentCoordinate.first=lon;
-        currentCoordinate.second=lat;
-        this->coordinates.append(currentCoordinate);
+                bool ok=0;
+                double WgsX = lon.toDouble(&ok);
+                if(!ok){
+                    qWarning()<<"Unable to convert x value to double";
+                }
 
+                ok=0;
+                double WgsY = lat.toDouble(&ok);
+                if(!ok){
+                    qWarning()<<"Unable to convert y value to double";
+                }
+
+                QPointF point(WgsX, WgsY);
+
+                this->coordinates.append(point);
+            }
+
+        }
+
+        file.close();
     }
-
-    file.close();
+    catch(FileException &ex){
+        qWarning()<<"ERROR: "<<ex.getMessage();
+    }
 }
 
 
 QList<QPair<QString, QString> > TxtFileHandler::getCoordinates() const
 {
-    return coordinates;
-}
+    QList<QPair<QString, QString>> pairCoordinates;
+    foreach (auto p, coordinates) {
+        QString x = QString::number(p.x(), 'f', 15);
+        QString y = QString::number(p.y(), 'f', 15);
 
-void TxtFileHandler::setCoordinates(const QList<QPair<QString, QString> > &newCoordinates)
-{
-    coordinates = newCoordinates;
-}
-
-void TxtFileHandler::setWgsCoordinates()
-{
-    foreach (auto c, coordinates) {
-        bool ok=0;
-        double x = c.first.toDouble(&ok);
-        if(!ok){
-            qWarning()<<"Unable to convert x value to double";
-        }
-
-        ok=0;
-        double y = c.second.toDouble(&ok);
-        if(!ok){
-            qWarning()<<"Unable to convert y value to double";
-        }
-
-        this->WgsCoordinates.append({x,y});
-
+        pairCoordinates.append({x,y});
     }
 
+    return pairCoordinates;
 }
 
-double TxtFileHandler::degreesToRadians(double degree){
-    return ((degree*pi)/180.0);
-}
-
-QList<QPair<int, int> > TxtFileHandler::getWidgetCoordinates() const
+QList<QPointF> TxtFileHandler::getWidgetCoordinates() const
 {
-    return WidgetCoordinates;
+    CoordinatesProjection projection;
+    QList<QPointF> projectedCoordinates = projection.calProjectionCoordinates(coordinates, mapWidth, mapHeight);
+    return projectedCoordinates;
 }
 
-void TxtFileHandler::setWidgetCoordinate()
+double TxtFileHandler::getMapWidth() const
 {
-    foreach (auto c, WgsCoordinates) {
-
-        const double radius = 1169 / (2*pi);
-
-        // x transform
-        const double FE = 180.0;
-        double degree = c.first+FE;
-        const double longRad = degreesToRadians(degree);
-        const double x = longRad*radius;
-
-        // y transform
-        const double latRad = degreesToRadians(c.second);
-        double yTan = qTan(((pi/4)+(latRad/2)));
-        const double verticalOffsetFromEquator = radius * qLn(yTan);
-        const double y = 631 / 2 - verticalOffsetFromEquator;
-
-        int xRounded = qRound(x);
-        int yRounded = qRound(y);
-
-        qInfo()<<"xRound: "<<xRounded<<" ,yRound: "<<yRounded;
-        WidgetCoordinates.append({xRounded, yRounded});
-
-    }
+    return mapWidth;
 }
+
+double TxtFileHandler::getMapHeight() const
+{
+    return mapHeight;
+}
+

@@ -1,14 +1,8 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-#include "txtfilehandler.h"
-#include "viewcoordinates.h"
-#include <middlehandler.h>
 
 #include <QPushButton>
-#include <QLabel>
-#include <QScrollArea>
-#include <QScrollBar>
-#include <QTextEdit>
+#include <QHBoxLayout>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -16,18 +10,20 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
+    MiddleHandler middleHandler;
+    handler=MiddleHandler::handler;
 
-    this->Display = new QPushButton("Display", this);
-    Display->move(20, 5);
+    VLayout = new QVBoxLayout(ui->centralwidget);
 
-    this->View = new QPushButton("View", this);
-    View->move(1050, 5);
+    {
+        auto HLayout = new QHBoxLayout;
+        HLayout->addWidget(ui->btnDisplay);
+        HLayout->addWidget(ui->btnDraw);
+        VLayout->addLayout(HLayout);
+    }
 
-
-
-    connect(Display, &QPushButton::clicked, this, &MainWindow::displayCoorinateLabels);
-    connect(View, &QPushButton::clicked, this, &MainWindow::drawCoordinates);
-
+    connect(ui->btnDisplay, &QPushButton::clicked, this, &MainWindow::displayCoorinateLabels);
+    connect(ui->btnDraw, &QPushButton::clicked, this, &MainWindow::drawCoordinates);
 
 }
 
@@ -39,44 +35,35 @@ MainWindow::~MainWindow()
 void MainWindow::displayCoorinateLabels()
 {
 
-
-    MiddleHandler handler;
-
-
-    this->txtE = new QTextEdit(this);
-    txtE->setGeometry(300,100,500,400);
-    txtE->clear();
-    txtE->show();
-
-    auto coordinates = MiddleHandler::handler->getCoordinates();
-
-    QString txt;
-
-    foreach (auto c, coordinates) {
-
-        txt=(QString("Lon: %1 - Lat: %2 \r\n").arg(c.first).arg(c.second));
-
-        txtE->append(txt);
-        qInfo().noquote()<<txt;
-
-
+    if(!textEdit){
+        textEdit=new CustomTextEdit(this);
+        VLayout->addWidget(textEdit);
     }
+    auto coordinates = handler->getCoordinates();
 
-
-
-
-
-
+    if(viewingCoordinates){
+        viewingCoordinates->hide();
+    }
+    textEdit->showCoordinates(coordinates);
 }
 
 void MainWindow::drawCoordinates()
 {
-    if(txtE){
-        this->txtE->deleteLater();
-        txtE=nullptr;
+
+
+    if(textEdit){
+        // this->textEdit->deleteLater();
+        // textEdit=nullptr;
+        textEdit->hide();
     }
-    viewingCoordinates = new ViewCoordinates(this);
+
+    if(!viewingCoordinates){
+        viewingCoordinates = new ViewCoordinates(this);
+        viewingCoordinates->setPoints(handler->getWidgetCoordinates());
+        VLayout->addWidget(viewingCoordinates);
+    }
 
     viewingCoordinates->show();
+
 
 }

@@ -2,7 +2,9 @@
 #define TXTFILEHANDLER_H
 
 #include <QObject>
-#include <QMainWindow>
+#include <QPointF>
+
+#include "coordinatesprojection.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -16,28 +18,24 @@ class TxtFileHandler : public QObject
 public:
     explicit TxtFileHandler(QObject *parent = nullptr);
 
-     void readCoordinates();
+    void readCoordinates();
+    QList<QPair<QString, QString> > getCoordinates() const;
 
+    QList<QPointF> getWidgetCoordinates() const;
 
-     QList<QPair<QString, QString> > getCoordinates() const;
-     void setCoordinates(const QList<QPair<QString, QString> > &newCoordinates);
+    double getMapWidth() const;
 
-     void setWgsCoordinates();
-
-     void setWidgetCoordinate();
-     double degreesToRadians(double degree);
-
-     QList<QPair<int, int> > getWidgetCoordinates() const;
+    double getMapHeight() const;
 
  signals:
 
 
 private:
-     const double pi = 3.141592653589793;
-    QList<QPair<QString,QString>> coordinates;
-    QList<QPair<double,double>> WgsCoordinates;
-    QList<QPair<int,int>> WidgetCoordinates;
-    TxtFileHandler *handler = nullptr;
+    const double pi = 3.141592653589793;
+    QList<QPointF> coordinates;
+
+    double mapWidth;
+    double mapHeight;
 };
 
 #endif // TXTFILEHANDLER_H
